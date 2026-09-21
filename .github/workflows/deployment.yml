@@ -114,7 +114,7 @@ jobs:
       environment: testnet4
       service: blockstream-proxy
       image_reference: ${{ needs.build-push.outputs.image_reference }}
-      chart_version: "0.1.0"
+      chart_version: "0.2.0"
       values_path: deploy/values/testnet4.yaml
       source_repository: ${{ github.repository }}
       source_sha: ${{ github.sha }}
@@ -132,7 +132,7 @@ jobs:
       environment: production
       service: blockstream-proxy
       image_reference: ${{ needs.build-push.outputs.image_reference }}
-      chart_version: "0.1.0"
+      chart_version: "0.2.0"
       values_path: deploy/values/production.yaml
       source_repository: ${{ github.repository }}
       source_sha: ${{ github.sha }}
