@@ -368,8 +368,9 @@ if (PROXY_MODE === 'true') {
     console.log(`[${timestamp}] /api/tx/${txid}/raw - Proxy request to Blockstream`)
 
     try {
-      const response = await electrs.get(`/tx/${txid}/raw`)
-      res.send(response.data)
+      // arraybuffer: the default decodes binary as UTF-8 and mangles non-UTF-8 bytes (ENG-2211)
+      const response = await electrs.get(`/tx/${txid}/raw`, { responseType: 'arraybuffer' })
+      res.type('application/octet-stream').send(Buffer.from(response.data))
     } catch (error) {
       console.log(`[${timestamp}] /api/tx/${txid}/raw - Error: ${error.message}`)
       throw error
@@ -513,9 +514,9 @@ if (PROXY_MODE === 'true') {
 
   // GET /api/scripthash/:hash/txs/chain[/:last_seen_txid] - Get confirmed transaction history for scripthash
   app.get('/api/scripthash/:hash/txs/chain/:last_seen_txid?', asyncHandler(async (req, res, next) => {
-    const { hash, last_seen_txid } = req.params
+    const { hash, last_seen_txid: lastSeenTxid } = req.params
     const timestamp = new Date().toISOString()
-    const endpoint = last_seen_txid ? `/scripthash/${hash}/txs/chain/${last_seen_txid}` : `/scripthash/${hash}/txs/chain`
+    const endpoint = lastSeenTxid ? `/scripthash/${hash}/txs/chain/${lastSeenTxid}` : `/scripthash/${hash}/txs/chain`
     console.log(`[${timestamp}] /api${endpoint} - Proxy request to Blockstream`)
 
     try {
@@ -604,9 +605,9 @@ if (PROXY_MODE === 'true') {
 
   // GET /api/block/:hash/txs[/:start_index] - Get transactions in a block
   app.get('/api/block/:hash/txs/:start_index?', asyncHandler(async (req, res, next) => {
-    const { hash, start_index } = req.params
+    const { hash, start_index: startIndex } = req.params
     const timestamp = new Date().toISOString()
-    const endpoint = start_index ? `/block/${hash}/txs/${start_index}` : `/block/${hash}/txs`
+    const endpoint = startIndex ? `/block/${hash}/txs/${startIndex}` : `/block/${hash}/txs`
     console.log(`[${timestamp}] /api${endpoint} - Proxy request to Blockstream`)
 
     try {
@@ -655,8 +656,9 @@ if (PROXY_MODE === 'true') {
     console.log(`[${timestamp}] /api/block/${hash}/raw - Proxy request to Blockstream`)
 
     try {
-      const response = await electrs.get(`/block/${hash}/raw`)
-      res.send(response.data)
+      // arraybuffer: the default decodes binary as UTF-8 and mangles non-UTF-8 bytes (ENG-2211)
+      const response = await electrs.get(`/block/${hash}/raw`, { responseType: 'arraybuffer' })
+      res.type('application/octet-stream').send(Buffer.from(response.data))
     } catch (error) {
       console.log(`[${timestamp}] /api/block/${hash}/raw - Error: ${error.message}`)
       throw error
@@ -764,15 +766,15 @@ if (PROXY_MODE === 'true') {
 
   // GET /api/blocks/:start_height - Get 10 blocks starting from start_height (for BDK compatibility)
   app.get('/api/blocks/:start_height', asyncHandler(async (req, res, next) => {
-    const { start_height } = req.params
+    const { start_height: startHeight } = req.params
     const timestamp = new Date().toISOString()
-    console.log(`[${timestamp}] /api/blocks/${start_height} - Proxy request to Blockstream`)
+    console.log(`[${timestamp}] /api/blocks/${startHeight} - Proxy request to Blockstream`)
 
     try {
-      const response = await electrs.get(`/blocks/${start_height}`)
+      const response = await electrs.get(`/blocks/${startHeight}`)
       res.json(response.data)
     } catch (error) {
-      console.log(`[${timestamp}] /api/blocks/${start_height} - Error: ${error.message}`)
+      console.log(`[${timestamp}] /api/blocks/${startHeight} - Error: ${error.message}`)
       throw error
     }
   }))
