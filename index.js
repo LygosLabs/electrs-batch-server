@@ -331,6 +331,52 @@ if (PROXY_MODE === 'true') {
     }
   }))
 
+  // GET /api/tx/:txid/merkle-proof - Get Electrum format merkle proof
+  app.get('/api/tx/:txid/merkle-proof', asyncHandler(async (req, res, next) => {
+    const { txid } = req.params
+    const timestamp = new Date().toISOString()
+    console.log(`[${timestamp}] /api/tx/${txid}/merkle-proof - Proxy request to Blockstream`)
+
+    try {
+      const response = await electrs.get(`/tx/${txid}/merkle-proof`)
+      res.json(response.data)
+    } catch (error) {
+      console.log(`[${timestamp}] /api/tx/${txid}/merkle-proof - Error: ${error.message}`)
+      throw error
+    }
+  }))
+
+  // GET /api/tx/:txid/merkleblock-proof - Get Bitcoin Core format merkle proof
+  app.get('/api/tx/:txid/merkleblock-proof', asyncHandler(async (req, res, next) => {
+    const { txid } = req.params
+    const timestamp = new Date().toISOString()
+    console.log(`[${timestamp}] /api/tx/${txid}/merkleblock-proof - Proxy request to Blockstream`)
+
+    try {
+      const response = await electrs.get(`/tx/${txid}/merkleblock-proof`)
+      res.send(response.data)
+    } catch (error) {
+      console.log(`[${timestamp}] /api/tx/${txid}/merkleblock-proof - Error: ${error.message}`)
+      throw error
+    }
+  }))
+
+  // GET /api/tx/:txid/raw - Get raw transaction as binary data
+  app.get('/api/tx/:txid/raw', asyncHandler(async (req, res, next) => {
+    const { txid } = req.params
+    const timestamp = new Date().toISOString()
+    console.log(`[${timestamp}] /api/tx/${txid}/raw - Proxy request to Blockstream`)
+
+    try {
+      // arraybuffer: the default decodes binary as UTF-8 and mangles non-UTF-8 bytes (ENG-2211)
+      const response = await electrs.get(`/tx/${txid}/raw`, { responseType: 'arraybuffer' })
+      res.type('application/octet-stream').send(Buffer.from(response.data))
+    } catch (error) {
+      console.log(`[${timestamp}] /api/tx/${txid}/raw - Error: ${error.message}`)
+      throw error
+    }
+  }))
+
   // GET /api/address/:address - Get address information
   app.get('/api/address/:address', asyncHandler(async (req, res, next) => {
     const { address } = req.params
@@ -421,6 +467,97 @@ if (PROXY_MODE === 'true') {
     }
   }))
 
+  // GET /api/address-prefix/:prefix - Search addresses by prefix
+  app.get('/api/address-prefix/:prefix', asyncHandler(async (req, res, next) => {
+    const { prefix } = req.params
+    const timestamp = new Date().toISOString()
+    console.log(`[${timestamp}] /api/address-prefix/${prefix} - Proxy request to Blockstream`)
+
+    try {
+      const response = await electrs.get(`/address-prefix/${prefix}`)
+      res.json(response.data)
+    } catch (error) {
+      console.log(`[${timestamp}] /api/address-prefix/${prefix} - Error: ${error.message}`)
+      throw error
+    }
+  }))
+
+  // GET /api/scripthash/:hash - Get scripthash information
+  app.get('/api/scripthash/:hash', asyncHandler(async (req, res, next) => {
+    const { hash } = req.params
+    const timestamp = new Date().toISOString()
+    console.log(`[${timestamp}] /api/scripthash/${hash} - Proxy request to Blockstream`)
+
+    try {
+      const response = await electrs.get(`/scripthash/${hash}`)
+      res.json(response.data)
+    } catch (error) {
+      console.log(`[${timestamp}] /api/scripthash/${hash} - Error: ${error.message}`)
+      throw error
+    }
+  }))
+
+  // GET /api/scripthash/:hash/txs - Get transaction history for scripthash
+  app.get('/api/scripthash/:hash/txs', asyncHandler(async (req, res, next) => {
+    const { hash } = req.params
+    const timestamp = new Date().toISOString()
+    console.log(`[${timestamp}] /api/scripthash/${hash}/txs - Proxy request to Blockstream`)
+
+    try {
+      const response = await electrs.get(`/scripthash/${hash}/txs`)
+      res.json(response.data)
+    } catch (error) {
+      console.log(`[${timestamp}] /api/scripthash/${hash}/txs - Error: ${error.message}`)
+      throw error
+    }
+  }))
+
+  // GET /api/scripthash/:hash/txs/chain[/:last_seen_txid] - Get confirmed transaction history for scripthash
+  app.get('/api/scripthash/:hash/txs/chain/:last_seen_txid?', asyncHandler(async (req, res, next) => {
+    const { hash, last_seen_txid: lastSeenTxid } = req.params
+    const timestamp = new Date().toISOString()
+    const endpoint = lastSeenTxid ? `/scripthash/${hash}/txs/chain/${lastSeenTxid}` : `/scripthash/${hash}/txs/chain`
+    console.log(`[${timestamp}] /api${endpoint} - Proxy request to Blockstream`)
+
+    try {
+      const response = await electrs.get(endpoint)
+      res.json(response.data)
+    } catch (error) {
+      console.log(`[${timestamp}] /api${endpoint} - Error: ${error.message}`)
+      throw error
+    }
+  }))
+
+  // GET /api/scripthash/:hash/txs/mempool - Get unconfirmed transaction history for scripthash
+  app.get('/api/scripthash/:hash/txs/mempool', asyncHandler(async (req, res, next) => {
+    const { hash } = req.params
+    const timestamp = new Date().toISOString()
+    console.log(`[${timestamp}] /api/scripthash/${hash}/txs/mempool - Proxy request to Blockstream`)
+
+    try {
+      const response = await electrs.get(`/scripthash/${hash}/txs/mempool`)
+      res.json(response.data)
+    } catch (error) {
+      console.log(`[${timestamp}] /api/scripthash/${hash}/txs/mempool - Error: ${error.message}`)
+      throw error
+    }
+  }))
+
+  // GET /api/scripthash/:hash/utxo - Get UTXOs for scripthash
+  app.get('/api/scripthash/:hash/utxo', asyncHandler(async (req, res, next) => {
+    const { hash } = req.params
+    const timestamp = new Date().toISOString()
+    console.log(`[${timestamp}] /api/scripthash/${hash}/utxo - Proxy request to Blockstream`)
+
+    try {
+      const response = await electrs.get(`/scripthash/${hash}/utxo`)
+      res.json(response.data)
+    } catch (error) {
+      console.log(`[${timestamp}] /api/scripthash/${hash}/utxo - Error: ${error.message}`)
+      throw error
+    }
+  }))
+
   // GET /api/block/:hash - Get block information
   app.get('/api/block/:hash', asyncHandler(async (req, res, next) => {
     const { hash } = req.params
@@ -466,6 +603,83 @@ if (PROXY_MODE === 'true') {
     }
   }))
 
+  // GET /api/block/:hash/txs[/:start_index] - Get transactions in a block
+  app.get('/api/block/:hash/txs/:start_index?', asyncHandler(async (req, res, next) => {
+    const { hash, start_index: startIndex } = req.params
+    const timestamp = new Date().toISOString()
+    const endpoint = startIndex ? `/block/${hash}/txs/${startIndex}` : `/block/${hash}/txs`
+    console.log(`[${timestamp}] /api${endpoint} - Proxy request to Blockstream`)
+
+    try {
+      const response = await electrs.get(endpoint)
+      res.json(response.data)
+    } catch (error) {
+      console.log(`[${timestamp}] /api${endpoint} - Error: ${error.message}`)
+      throw error
+    }
+  }))
+
+  // GET /api/block/:hash/txids - Get all transaction IDs in a block
+  app.get('/api/block/:hash/txids', asyncHandler(async (req, res, next) => {
+    const { hash } = req.params
+    const timestamp = new Date().toISOString()
+    console.log(`[${timestamp}] /api/block/${hash}/txids - Proxy request to Blockstream`)
+
+    try {
+      const response = await electrs.get(`/block/${hash}/txids`)
+      res.json(response.data)
+    } catch (error) {
+      console.log(`[${timestamp}] /api/block/${hash}/txids - Error: ${error.message}`)
+      throw error
+    }
+  }))
+
+  // GET /api/block/:hash/header - Get block header
+  app.get('/api/block/:hash/header', asyncHandler(async (req, res, next) => {
+    const { hash } = req.params
+    const timestamp = new Date().toISOString()
+    console.log(`[${timestamp}] /api/block/${hash}/header - Proxy request to Blockstream`)
+
+    try {
+      const response = await electrs.get(`/block/${hash}/header`)
+      res.send(response.data)
+    } catch (error) {
+      console.log(`[${timestamp}] /api/block/${hash}/header - Error: ${error.message}`)
+      throw error
+    }
+  }))
+
+  // GET /api/block/:hash/raw - Get raw block data
+  app.get('/api/block/:hash/raw', asyncHandler(async (req, res, next) => {
+    const { hash } = req.params
+    const timestamp = new Date().toISOString()
+    console.log(`[${timestamp}] /api/block/${hash}/raw - Proxy request to Blockstream`)
+
+    try {
+      // arraybuffer: the default decodes binary as UTF-8 and mangles non-UTF-8 bytes (ENG-2211)
+      const response = await electrs.get(`/block/${hash}/raw`, { responseType: 'arraybuffer' })
+      res.type('application/octet-stream').send(Buffer.from(response.data))
+    } catch (error) {
+      console.log(`[${timestamp}] /api/block/${hash}/raw - Error: ${error.message}`)
+      throw error
+    }
+  }))
+
+  // GET /api/block/:hash/txid/:index - Get transaction at specific index in block
+  app.get('/api/block/:hash/txid/:index', asyncHandler(async (req, res, next) => {
+    const { hash, index } = req.params
+    const timestamp = new Date().toISOString()
+    console.log(`[${timestamp}] /api/block/${hash}/txid/${index} - Proxy request to Blockstream`)
+
+    try {
+      const response = await electrs.get(`/block/${hash}/txid/${index}`)
+      res.send(response.data)
+    } catch (error) {
+      console.log(`[${timestamp}] /api/block/${hash}/txid/${index} - Error: ${error.message}`)
+      throw error
+    }
+  }))
+
   // GET /api/blocks/tip/hash - Get tip block hash
   app.get('/api/blocks/tip/hash', asyncHandler(async (req, res, next) => {
     const timestamp = new Date().toISOString()
@@ -494,6 +708,34 @@ if (PROXY_MODE === 'true') {
     }
   }))
 
+  // GET /api/mempool/txids - Get all mempool transaction IDs
+  app.get('/api/mempool/txids', asyncHandler(async (req, res, next) => {
+    const timestamp = new Date().toISOString()
+    console.log(`[${timestamp}] /api/mempool/txids - Proxy request to Blockstream`)
+
+    try {
+      const response = await electrs.get('/mempool/txids')
+      res.json(response.data)
+    } catch (error) {
+      console.log(`[${timestamp}] /api/mempool/txids - Error: ${error.message}`)
+      throw error
+    }
+  }))
+
+  // GET /api/mempool/recent - Get recent mempool transactions
+  app.get('/api/mempool/recent', asyncHandler(async (req, res, next) => {
+    const timestamp = new Date().toISOString()
+    console.log(`[${timestamp}] /api/mempool/recent - Proxy request to Blockstream`)
+
+    try {
+      const response = await electrs.get('/mempool/recent')
+      res.json(response.data)
+    } catch (error) {
+      console.log(`[${timestamp}] /api/mempool/recent - Error: ${error.message}`)
+      throw error
+    }
+  }))
+
   // GET /api/fee-estimates - Get fee estimates
   app.get('/api/fee-estimates', asyncHandler(async (req, res, next) => {
     const timestamp = new Date().toISOString()
@@ -504,6 +746,35 @@ if (PROXY_MODE === 'true') {
       res.json(response.data)
     } catch (error) {
       console.log(`[${timestamp}] /api/fee-estimates - Error: ${error.message}`)
+      throw error
+    }
+  }))
+
+  // GET /api/blocks - Get the 10 newest blocks (for BDK compatibility)
+  app.get('/api/blocks', asyncHandler(async (req, res, next) => {
+    const timestamp = new Date().toISOString()
+    console.log(`[${timestamp}] /api/blocks - Proxy request to Blockstream`)
+
+    try {
+      const response = await electrs.get('/blocks')
+      res.json(response.data)
+    } catch (error) {
+      console.log(`[${timestamp}] /api/blocks - Error: ${error.message}`)
+      throw error
+    }
+  }))
+
+  // GET /api/blocks/:start_height - Get 10 blocks starting from start_height (for BDK compatibility)
+  app.get('/api/blocks/:start_height', asyncHandler(async (req, res, next) => {
+    const { start_height: startHeight } = req.params
+    const timestamp = new Date().toISOString()
+    console.log(`[${timestamp}] /api/blocks/${startHeight} - Proxy request to Blockstream`)
+
+    try {
+      const response = await electrs.get(`/blocks/${startHeight}`)
+      res.json(response.data)
+    } catch (error) {
+      console.log(`[${timestamp}] /api/blocks/${startHeight} - Error: ${error.message}`)
       throw error
     }
   }))
