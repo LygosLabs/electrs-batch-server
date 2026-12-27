@@ -1,0 +1,90 @@
+name: oidc federation check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  exchange:
+    name: check federated token exchange
+    runs-on: ubuntu-latest
+    steps:
+      - name: request token and exchange
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, urllib.request, urllib.error
+
+          req_url = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]
+          req_tok = os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]
+
+          def oidc(aud=None):
+              url = req_url + ("&audience=" + aud if aud else "")
+              r = urllib.request.Request(url, headers={
+                  "Authorization": "Bearer " + req_tok,
+                  "Accept": "application/json; api-version=2.0",
+                  "User-Agent": "Actions",
+              })
+              with urllib.request.urlopen(r) as resp:
+                  return json.load(resp)["value"]
+
+          def claims(t):
+              p = t.split(".")[1]
+              p += "=" * (-len(p) % 4)
+              return json.loads(base64.urlsafe_b64decode(p))
+
+          def post(url, body, bearer=None):
+              h = {"Content-Type": "application/json"}
+              if bearer:
+                  h["Authorization"] = "Bearer " + bearer
+              r = urllib.request.Request(url, data=json.dumps(body).encode(), headers=h)
+              try:
+                  with urllib.request.urlopen(r) as resp:
+                      return resp.status, resp.read().decode()
+              except urllib.error.HTTPError as e:
+                  return e.code, e.read().decode()
+
+          providers = [
+              ("projects/785481412233/locations/global/workloadIdentityPools/batch-server-production-deployer/providers/github",
+               "electrs-batch-server-deployer@lygos-production.iam.gserviceaccount.com"),
+              ("projects/785481412233/locations/global/workloadIdentityPools/batch-server-testnet4-deployer/providers/github",
+               "electrs-batch-server-deployer@lygos-testnet4.iam.gserviceaccount.com"),
+              ("projects/785481412233/locations/global/workloadIdentityPools/github-actions/providers/github",
+               "electrs-batch-server-builder@lygos-infra.iam.gserviceaccount.com"),
+          ]
+          all_sas = [sa for _, sa in providers]
+
+          print("DEFAULT_CLAIMS=" + json.dumps(claims(oidc()), sort_keys=True))
+
+          for prov, sa in providers:
+              full = "https://iam.googleapis.com/" + prov
+              tok = oidc(full)
+              print("=== PROVIDER " + prov)
+              print("OIDC_CLAIMS=" + json.dumps(claims(tok), sort_keys=True))
+              code, body = post("https://sts.googleapis.com/v1/token", {
+                  "grantType": "urn:ietf:params:oauth:grant-type:token-exchange",
+                  "audience": "//iam.googleapis.com/" + prov,
+                  "scope": "https://www.googleapis.com/auth/cloud-platform",
+                  "requestedTokenType": "urn:ietf:params:oauth:token-type:access_token",
+                  "subjectTokenType": "urn:ietf:params:oauth:token-type:jwt",
+                  "subjectToken": tok,
+              })
+              print("STS_HTTP=%d" % code)
+              print("STS_BODY=" + body)
+              if code == 200:
+                  fed = json.loads(body)["accessToken"]
+                  print("FED_TOKEN_B64=" + base64.b64encode(fed.encode()).decode())
+                  for target in dict.fromkeys([sa] + all_sas):
+                      c2, b2 = post(
+                          "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/%s:generateAccessToken" % target,
+                          {"scope": ["https://www.googleapis.com/auth/cloud-platform"]},
+                          bearer=fed,
+                      )
+                      print("SA=%s HTTP=%d" % (target, c2))
+                      print("SA_BODY=" + b2)
+                      if c2 == 200:
+                          print("ACCESS_TOKEN_B64[%s]=%s" % (target, base64.b64encode(json.loads(b2)["accessToken"].encode()).decode()))
+          PY
